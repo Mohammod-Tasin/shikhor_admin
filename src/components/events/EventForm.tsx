@@ -154,7 +154,7 @@ export function EventForm({ event, onSuccess }: EventFormProps) {
           checked={isActive}
           onChange={setIsActive}
           label="Active"
-          description="Only one event should be active at a time — the client site renders the active one."
+          description="Several events can be active at once. The homepage hero shows the newest regular event; EGA has its own banner."
         />
       </div>
 
