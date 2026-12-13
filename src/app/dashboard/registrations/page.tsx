@@ -23,6 +23,7 @@ import {
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { DocumentViewerModal } from "@/components/verification/DocumentViewerModal";
+import { DeleteRegistrationModal } from "@/components/registrations/DeleteRegistrationModal";
 
 type RegistrationFilter = "all" | RegistrationStatus;
 type RowAction = RegistrationDecision | "unrejected" | "admit-card" | "regenerate";
@@ -77,6 +78,7 @@ function ExamRegistrationsContent() {
   const [bulkWorking, setBulkWorking] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [viewing, setViewing] = useState<{ doc: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<PendingRegistration | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -648,6 +650,22 @@ function ExamRegistrationsContent() {
                           ) : (
                             <span className="text-xs text-ink-500">—</span>
                           )}
+                          <button
+                            type="button"
+                            className="shrink-0 rounded-lg p-1.5 text-ink-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                            title="Delete registration"
+                            aria-label={`Delete registration of ${registrationStudentName(reg)}`}
+                            disabled={working}
+                            onClick={() => setDeleting(reg)}
+                          >
+                            <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+                              <path
+                                fillRule="evenodd"
+                                d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -659,6 +677,24 @@ function ExamRegistrationsContent() {
         )}
       </Card>
       {viewing && <DocumentViewerModal doc={viewing.doc} userName={viewing.name} onClose={() => setViewing(null)} />}
+      {deleting && (
+        <DeleteRegistrationModal
+          registration={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={(reg) => {
+            setDeleting(null);
+            setRegistrations((prev) => prev.filter((row) => row.id !== reg.id));
+            setSelected((prev) => {
+              const next = new Set(prev);
+              next.delete(reg.id);
+              return next;
+            });
+            setNotice(
+              `Deleted the registration of ${registrationStudentName(reg)}${reg.roll_number ? ` (roll ${reg.roll_number})` : ""}.`,
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

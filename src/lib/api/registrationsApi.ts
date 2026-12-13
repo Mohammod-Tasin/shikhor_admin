@@ -77,6 +77,18 @@ export function unrejectRegistration(id: string) {
 }
 
 /**
+ * `DELETE /api/admin/registrations/{id}?confirm=<roll>` — permanent delete.
+ * `confirm` must repeat the roll number (or the id for rows without one);
+ * the server re-checks it.
+ */
+export function deleteRegistration(id: string, confirm: string) {
+  return apiFetch<{ id: string; deleted: string }>(
+    `/api/admin/registrations/${encodeURIComponent(id)}?confirm=${encodeURIComponent(confirm)}`,
+    { method: "DELETE" },
+  );
+}
+
+/**
  * `PUT /api/admin/registrations/bulk-review` — approve many pending rows at
  * once (e.g. a school's offline payments). Rows no longer pending are
  * skipped, not errors. Max 200 ids per call.
