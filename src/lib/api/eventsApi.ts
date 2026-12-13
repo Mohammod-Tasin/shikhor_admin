@@ -21,6 +21,17 @@ export async function getActiveEvent(): Promise<EventResponse | null> {
 }
 
 /**
+ * Every event, active or not (`GET /api/client/events/all`), active first
+ * then newest date. Public route, so no token is needed.
+ */
+export async function getAllEvents(): Promise<EventResponse[]> {
+  const body = await apiFetch<{ events?: EventResponse[] }>("/api/client/events/all", {
+    skipAuth: true,
+  });
+  return body?.events ?? [];
+}
+
+/**
  * `POST /api/admin/events`. The `Authorization: Bearer <token>` header is
  * attached automatically by `apiFetch` from the in-memory auth state; the
  * route is gated by the backend's `RequireAccessToken` + `RequireAdmin`
