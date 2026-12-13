@@ -38,6 +38,8 @@ export interface PendingRegistration {
   guardian_name?: string;
   guardian_mobile?: string;
   signature_url?: string;
+  /** Birth registration certificate (PDF or image), scholarship rows only. */
+  birth_certificate_url?: string;
   offline_note?: string;
 }
 

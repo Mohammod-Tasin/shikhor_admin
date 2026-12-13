@@ -451,7 +451,7 @@ function ExamRegistrationsContent() {
                   <th className="px-6 py-3 font-medium">Status</th>
                   <th className="px-6 py-3 font-medium">Payment</th>
                   <th className="px-6 py-3 font-medium">Transaction ID</th>
-                  <th className="px-6 py-3 font-medium">KYC / Signature</th>
+                  <th className="px-6 py-3 font-medium">KYC / Documents</th>
                   <th className="px-6 py-3 font-medium">Submitted</th>
                   <th className="px-6 py-3 text-right font-medium">Actions</th>
                 </tr>
@@ -519,6 +519,20 @@ function ExamRegistrationsContent() {
                               onClick={() => setViewing({ doc: reg.signature_url!, name: `${registrationStudentName(reg)} (signature)` })}
                             >
                               Signature
+                            </button>
+                          )}
+                          {reg.birth_certificate_url && (
+                            <button
+                              type="button"
+                              className="font-medium text-brand-600 hover:underline"
+                              onClick={() =>
+                                setViewing({
+                                  doc: reg.birth_certificate_url!,
+                                  name: `${registrationStudentName(reg)} (birth certificate)`,
+                                })
+                              }
+                            >
+                              Birth certificate
                             </button>
                           )}
                         </div>
