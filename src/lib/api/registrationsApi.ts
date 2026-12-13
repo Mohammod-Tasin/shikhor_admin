@@ -106,9 +106,27 @@ export function bulkApproveRegistrations(ids: string[]) {
  * the Bearer token and device fingerprint the admin routes require, and
  * retrying once after a silent refresh on 401.
  */
-export async function downloadRegistrationsCsv(filters: RegistrationFilters = {}): Promise<void> {
+export function downloadRegistrationsCsv(filters: RegistrationFilters = {}): Promise<void> {
+  return downloadAdminFile("export", filters, `registrations-${new Date().toISOString().slice(0, 10)}.csv`);
+}
+
+/**
+ * Downloads `GET /api/admin/registrations/sheet`: a PDF hall attendance
+ * sheet (roll, name, gender, school, signature column) for the same
+ * filters — e.g. the approved boys of one class.
+ */
+export function downloadRegistrationsSheet(filters: RegistrationFilters = {}): Promise<void> {
+  const parts = [filters.status, filters.gender].filter(Boolean).join("-");
+  return downloadAdminFile(
+    "sheet",
+    filters,
+    `attendance-sheet${parts ? `-${parts}` : ""}-${new Date().toISOString().slice(0, 10)}.pdf`,
+  );
+}
+
+async function downloadAdminFile(route: "export" | "sheet", filters: RegistrationFilters, filename: string): Promise<void> {
   const params = filterParams({ ...filters, limit: undefined });
-  const url = `${API_URL}/api/admin/registrations/export${params.size ? `?${params}` : ""}`;
+  const url = `${API_URL}/api/admin/registrations/${route}${params.size ? `?${params}` : ""}`;
   const fingerprint = await getDeviceFingerprint();
   const request = (token: string | null) =>
     fetch(url, {
@@ -124,12 +142,12 @@ export async function downloadRegistrationsCsv(filters: RegistrationFilters = {}
     const token = await refreshOnce();
     if (token) res = await request(token);
   }
-  if (!res.ok) throw new ApiError(res.status, `Export failed (${res.status}).`);
+  if (!res.ok) throw new ApiError(res.status, `Download failed (${res.status}).`);
 
   const objectUrl = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = objectUrl;
-  a.download = `registrations-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
