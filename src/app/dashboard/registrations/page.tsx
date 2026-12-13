@@ -3,7 +3,11 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  bulkApproveRegistrations,
+  downloadRegistrationsCsv,
   getRegistrations,
+  regenerateAdmitCard,
+  regenerateEventAdmitCards,
   reviewRegistration,
   unrejectRegistration,
   uploadAdmitCard,
@@ -11,15 +15,17 @@ import {
 import { ApiError } from "@/lib/api/client";
 import {
   registrationStudentName,
+  type Gender,
   type PendingRegistration,
   type RegistrationDecision,
   type RegistrationStatus,
 } from "@/types/registration";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { DocumentViewerModal } from "@/components/verification/DocumentViewerModal";
 
 type RegistrationFilter = "all" | RegistrationStatus;
-type RowAction = RegistrationDecision | "unrejected" | "admit-card";
+type RowAction = RegistrationDecision | "unrejected" | "admit-card" | "regenerate";
 type RowState = { kind: "idle" } | { kind: "working"; action: RowAction };
 
 /** Admit cards must be PDFs — validated on the client before upload. */
@@ -62,6 +68,21 @@ function ExamRegistrationsContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Search (roll prefix, name, school, guardian mobile, TrxID) is debounced
+  // so typing a roll number doesn't fire a request per keystroke.
+  const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [gender, setGender] = useState<"" | Gender>("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkWorking, setBulkWorking] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [viewing, setViewing] = useState<{ doc: string; name: string } | null>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
   const filters = eventId ? PARTICIPANT_FILTERS : QUEUE_FILTERS;
 
   useEffect(() => {
@@ -82,8 +103,14 @@ function ExamRegistrationsContent() {
         const rows = await getRegistrations({
           status: status === "all" ? undefined : status,
           eventId: eventId ?? undefined,
+          gender: gender || undefined,
+          q: debouncedQuery || undefined,
+          limit: 500,
         });
-        if (!cancelled) setRegistrations(rows);
+        if (!cancelled) {
+          setRegistrations(rows);
+          setSelected(new Set());
+        }
       } catch {
         if (!cancelled) {
           setLoadError(
@@ -100,7 +127,7 @@ function ExamRegistrationsContent() {
     return () => {
       cancelled = true;
     };
-  }, [eventId, status]);
+  }, [eventId, status, gender, debouncedQuery]);
 
   async function decide(reg: PendingRegistration, decision: RegistrationDecision) {
     setActionError(null);
@@ -108,10 +135,12 @@ function ExamRegistrationsContent() {
     setRowState((prev) => ({ ...prev, [reg.id]: { kind: "working", action: decision } }));
 
     try {
-      await reviewRegistration(reg.id, decision);
+      const res = await reviewRegistration(reg.id, decision);
       setRegistrations((prev) =>
         status === "all"
-          ? prev.map((row) => (row.id === reg.id ? { ...row, status: decision } : row))
+          ? prev.map((row) =>
+              row.id === reg.id ? { ...row, status: decision, admit_card_url: res?.admit_card_url ?? row.admit_card_url } : row,
+            )
           : prev.filter((row) => row.id !== reg.id),
       );
       setRowState((prev) => {
@@ -168,6 +197,37 @@ function ExamRegistrationsContent() {
     }
   }
 
+  async function regenerate(reg: PendingRegistration) {
+    setActionError(null);
+    setNotice(null);
+    setRowState((prev) => ({ ...prev, [reg.id]: { kind: "working", action: "regenerate" } }));
+    try {
+      const res = await regenerateAdmitCard(reg.id);
+      setRegistrations((prev) => prev.map((row) => (row.id === reg.id ? { ...row, admit_card_url: res.admit_card_url } : row)));
+      setNotice(`Admit card regenerated for ${registrationStudentName(reg)} (roll ${reg.roll_number}).`);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Could not regenerate the admit card.");
+    } finally {
+      setRowState((prev) => {
+        const next = { ...prev };
+        delete next[reg.id];
+        return next;
+      });
+    }
+  }
+
+  async function regenerateAll() {
+    if (!eventId) return;
+    if (!window.confirm("Re-generate every approved admit card for this event? Students are not notified.")) return;
+    setActionError(null);
+    try {
+      const res = await regenerateEventAdmitCards(eventId);
+      setNotice(`${res.queued} admit card(s) are being regenerated. Refresh in a minute to see them.`);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Could not start regeneration.");
+    }
+  }
+
   async function sendAdmitCard(reg: PendingRegistration, file: File) {
     setActionError(null);
     setNotice(null);
@@ -205,6 +265,63 @@ function ExamRegistrationsContent() {
               : err.message
           : "Something went wrong. Please try again.",
       );
+    }
+  }
+
+  const filterArgs = {
+    status: status === "all" ? undefined : status,
+    eventId: eventId ?? undefined,
+    gender: gender || undefined,
+    q: debouncedQuery || undefined,
+  } as const;
+
+  const pendingIds = registrations.filter((r) => r.status === "pending").map((r) => r.id);
+  const allPendingSelected = pendingIds.length > 0 && pendingIds.every((id) => selected.has(id));
+
+  function toggleSelected(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function approveSelected() {
+    const ids = [...selected].slice(0, 200);
+    if (ids.length === 0) return;
+    setActionError(null);
+    setNotice(null);
+    setBulkWorking(true);
+    try {
+      const res = await bulkApproveRegistrations(ids);
+      const done = new Set(ids);
+      setRegistrations((prev) =>
+        status === "all"
+          ? prev.map((row) => (done.has(row.id) && row.status === "pending" ? { ...row, status: "approved" } : row))
+          : prev.filter((row) => !done.has(row.id)),
+      );
+      setSelected(new Set());
+      setNotice(
+        `${res.approved} registration${res.approved === 1 ? "" : "s"} approved` +
+          (res.skipped ? `, ${res.skipped} skipped (no longer pending).` : "."),
+      );
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Bulk approval failed. Please try again.");
+    } finally {
+      setBulkWorking(false);
+    }
+  }
+
+  async function exportCsv() {
+    setActionError(null);
+    setExporting(true);
+    try {
+      await downloadRegistrationsCsv(filterArgs);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Export failed. Please try again.");
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -269,6 +386,39 @@ function ExamRegistrationsContent() {
             ))}
           </div>
         </CardHeader>
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-6 py-3">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search roll, name, school, mobile, TrxID"
+            aria-label="Search registrations"
+            className="min-w-56 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200"
+          />
+          <select
+            value={gender}
+            onChange={(e) => setGender(e.target.value as "" | Gender)}
+            aria-label="Filter by gender"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          >
+            <option value="">All genders</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+          <Button variant="outline" size="sm" loading={exporting} onClick={exportCsv}>
+            Export CSV
+          </Button>
+          {eventId && registrations.some((r) => r.roll_number) && (
+            <Button variant="ghost" size="sm" onClick={regenerateAll}>
+              Regenerate all cards
+            </Button>
+          )}
+          {selected.size > 0 && (
+            <Button size="sm" loading={bulkWorking} onClick={approveSelected}>
+              Approve selected ({selected.size})
+            </Button>
+          )}
+        </div>
         {loading ? (
           <CardContent>
             <p className="text-sm text-ink-500">Loading…</p>
@@ -286,11 +436,22 @@ function ExamRegistrationsContent() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-ink-500">
+                  <th className="py-3 pl-6 font-medium">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all pending"
+                      checked={allPendingSelected}
+                      disabled={pendingIds.length === 0}
+                      onChange={() => setSelected(allPendingSelected ? new Set() : new Set(pendingIds))}
+                    />
+                  </th>
+                  <th className="px-6 py-3 font-medium">Roll</th>
                   <th className="px-6 py-3 font-medium">Student</th>
                   <th className="px-6 py-3 font-medium">Event</th>
                   <th className="px-6 py-3 font-medium">Status</th>
                   <th className="px-6 py-3 font-medium">Payment</th>
                   <th className="px-6 py-3 font-medium">Transaction ID</th>
+                  <th className="px-6 py-3 font-medium">KYC / Signature</th>
                   <th className="px-6 py-3 font-medium">Submitted</th>
                   <th className="px-6 py-3 text-right font-medium">Actions</th>
                 </tr>
@@ -301,8 +462,29 @@ function ExamRegistrationsContent() {
                   const working = state.kind === "working";
                   return (
                     <tr key={reg.id} className="border-b border-slate-100 align-top last:border-0">
+                      <td className="py-4 pl-6">
+                        {reg.status === "pending" && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${registrationStudentName(reg)}`}
+                            checked={selected.has(reg.id)}
+                            onChange={() => toggleSelected(reg.id)}
+                          />
+                        )}
+                      </td>
+                      <td className="px-6 py-4 font-mono text-sm font-semibold text-ink-900">
+                        {reg.roll_number ?? "—"}
+                        {reg.gender && <p className="font-sans text-xs font-normal capitalize text-ink-500">{reg.gender}</p>}
+                      </td>
                       <td className="px-6 py-4">
                         <p className="font-medium text-ink-900">{registrationStudentName(reg)}</p>
+                        {reg.school_name && <p className="text-xs text-ink-700">{reg.school_name}</p>}
+                        {reg.guardian_name && (
+                          <p className="text-xs text-ink-500">
+                            Guardian: {reg.guardian_name}
+                            {reg.guardian_mobile ? ` · ${reg.guardian_mobile}` : ""}
+                          </p>
+                        )}
                         <p className="text-xs text-ink-500">{reg.student_email}</p>
                       </td>
                       <td className="px-6 py-4 text-ink-700">{reg.event_title}</td>
@@ -311,9 +493,36 @@ function ExamRegistrationsContent() {
                       </td>
                       <td className="px-6 py-4 text-ink-700">
                         <span className="font-medium capitalize">{reg.payment_method}</span>
-                        <p className="text-xs text-ink-500">from {reg.sender_number}</p>
+                        {reg.payment_method === "offline" ? (
+                          reg.offline_note && <p className="text-xs text-ink-500">{reg.offline_note}</p>
+                        ) : (
+                          <p className="text-xs text-ink-500">from {reg.sender_number}</p>
+                        )}
                       </td>
-                      <td className="px-6 py-4 font-mono text-xs text-ink-900">{reg.transaction_id}</td>
+                      <td className="px-6 py-4 font-mono text-xs text-ink-900">{reg.transaction_id || "—"}</td>
+                      <td className="px-6 py-4 text-xs">
+                        <p className="capitalize text-ink-700">{reg.verification_status ?? "—"}</p>
+                        <div className="mt-1 flex flex-wrap gap-2">
+                          {reg.verification_doc && (
+                            <button
+                              type="button"
+                              className="font-medium text-brand-600 hover:underline"
+                              onClick={() => setViewing({ doc: reg.verification_doc!, name: registrationStudentName(reg) })}
+                            >
+                              Document
+                            </button>
+                          )}
+                          {reg.signature_url && (
+                            <button
+                              type="button"
+                              className="font-medium text-brand-600 hover:underline"
+                              onClick={() => setViewing({ doc: reg.signature_url!, name: `${registrationStudentName(reg)} (signature)` })}
+                            >
+                              Signature
+                            </button>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-6 py-4 text-xs text-ink-500">{formatSubmitted(reg.created_at)}</td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
@@ -367,6 +576,28 @@ function ExamRegistrationsContent() {
                                   Admit card uploaded
                                 </span>
                               )}
+                              {reg.admit_card_url && (
+                                <Button
+                                  className="shrink-0 whitespace-nowrap"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setViewing({ doc: reg.admit_card_url!, name: `${registrationStudentName(reg)} (admit card)` })}
+                                >
+                                  View
+                                </Button>
+                              )}
+                              {reg.roll_number && (
+                                <Button
+                                  className="shrink-0 whitespace-nowrap"
+                                  variant="outline"
+                                  size="sm"
+                                  loading={working && state.action === "regenerate"}
+                                  disabled={working}
+                                  onClick={() => regenerate(reg)}
+                                >
+                                  {reg.admit_card_url ? "Regenerate" : "Generate card"}
+                                </Button>
+                              )}
                               <input
                                 ref={(el) => {
                                   fileInputs.current[reg.id] = el;
@@ -404,6 +635,7 @@ function ExamRegistrationsContent() {
           </div>
         )}
       </Card>
+      {viewing && <DocumentViewerModal doc={viewing.doc} userName={viewing.name} onClose={() => setViewing(null)} />}
     </div>
   );
 }

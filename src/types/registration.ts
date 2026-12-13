@@ -13,8 +13,10 @@ export interface PendingRegistration {
   student_email: string;
   event_id: string;
   event_title: string;
-  payment_method: "bkash" | "nagad";
-  /** The number the student paid from. */
+  /** "offline" = cash paid to the organiser (scholarship events); no
+   * sender number / TrxID — confirm it by roll number. */
+  payment_method: "bkash" | "nagad" | "offline";
+  /** The number the student paid from ("" for offline). */
   sender_number: string;
   transaction_id: string;
   status: "pending" | "approved" | "rejected";
@@ -25,7 +27,21 @@ export interface PendingRegistration {
    * ever set on approved registrations; `null`/absent means none uploaded.
    */
   admit_card_url?: string | null;
+  /** The account's KYC state and document (e.g. birth certificate). */
+  verification_status?: string;
+  verification_doc?: string | null;
+  /** Scholarship (e.g. EGA) registrations only. */
+  roll_number?: string;
+  applicant_name?: string;
+  gender?: Gender;
+  school_name?: string;
+  guardian_name?: string;
+  guardian_mobile?: string;
+  signature_url?: string;
+  offline_note?: string;
 }
+
+export type Gender = "male" | "female";
 
 /** States exposed in the admin payment-review queue. */
 export type RegistrationStatus = "pending" | "approved" | "rejected";
@@ -35,5 +51,5 @@ export type RegistrationDecision = "approved" | "rejected";
 
 /** Best-effort display name for a pending registration's student. */
 export function registrationStudentName(reg: PendingRegistration): string {
-  return reg.student_name?.trim() || reg.student_email?.trim() || "Unknown student";
+  return reg.applicant_name?.trim() || reg.student_name?.trim() || reg.student_email?.trim() || "Unknown student";
 }

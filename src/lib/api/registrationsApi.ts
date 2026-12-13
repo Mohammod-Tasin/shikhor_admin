@@ -1,5 +1,7 @@
-import { apiFetch } from "./client";
+import { API_URL, ApiError, apiFetch, getCurrentAccessToken, refreshOnce } from "./client";
+import { getDeviceFingerprint } from "../utils/fingerprint";
 import type {
+  Gender,
   PendingRegistration,
   RegistrationDecision,
   RegistrationStatus,
@@ -13,15 +15,28 @@ import type {
  * The backend wraps the rows in `{ registrations }`; a bare array or
  * `{ data }` are tolerated too so a shape tweak doesn't break the queue.
  */
-interface RegistrationFilters {
+export interface RegistrationFilters {
   status?: RegistrationStatus;
   eventId?: string;
+  gender?: Gender;
+  /** Roll-number prefix, name, school, guardian mobile or TrxID. */
+  q?: string;
+  /** Page size, 1–500 (backend default 100). */
+  limit?: number;
 }
 
-export async function getRegistrations({ status, eventId }: RegistrationFilters = {}): Promise<PendingRegistration[]> {
+function filterParams({ status, eventId, gender, q, limit }: RegistrationFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (eventId) params.set("event_id", eventId);
+  if (gender) params.set("gender", gender);
+  if (q?.trim()) params.set("q", q.trim());
+  if (limit) params.set("limit", String(limit));
+  return params;
+}
+
+export async function getRegistrations(filters: RegistrationFilters = {}): Promise<PendingRegistration[]> {
+  const params = filterParams(filters);
   const query = params.size ? `?${params.toString()}` : "";
 
   const res = await apiFetch<
@@ -42,7 +57,9 @@ export async function getRegistrations({ status, eventId }: RegistrationFilters 
  * automatically.
  */
 export function reviewRegistration(id: string, status: RegistrationDecision) {
-  return apiFetch<void>(`/api/admin/registrations/${encodeURIComponent(id)}/review`, {
+  // For scholarship events the backend generates the admit card on approval
+  // and returns its URL here.
+  return apiFetch<{ id: string; status: string; admit_card_url?: string }>(`/api/admin/registrations/${encodeURIComponent(id)}/review`, {
     method: "PUT",
     body: { status },
   });
@@ -56,6 +73,75 @@ export function unrejectRegistration(id: string) {
   return apiFetch<{ id: string; status: "pending" }>(
     `/api/admin/registrations/${encodeURIComponent(id)}/unreject`,
     { method: "PUT" },
+  );
+}
+
+/**
+ * `PUT /api/admin/registrations/bulk-review` — approve many pending rows at
+ * once (e.g. a school's offline payments). Rows no longer pending are
+ * skipped, not errors. Max 200 ids per call.
+ */
+export function bulkApproveRegistrations(ids: string[]) {
+  return apiFetch<{ approved: number; skipped: number }>("/api/admin/registrations/bulk-review", {
+    method: "PUT",
+    body: { ids, status: "approved" },
+  });
+}
+
+/**
+ * Downloads `GET /api/admin/registrations/export` (CSV) with the same
+ * filters. `apiFetch` parses JSON, so this fetches the blob itself, sending
+ * the Bearer token and device fingerprint the admin routes require, and
+ * retrying once after a silent refresh on 401.
+ */
+export async function downloadRegistrationsCsv(filters: RegistrationFilters = {}): Promise<void> {
+  const params = filterParams({ ...filters, limit: undefined });
+  const url = `${API_URL}/api/admin/registrations/export${params.size ? `?${params}` : ""}`;
+  const fingerprint = await getDeviceFingerprint();
+  const request = (token: string | null) =>
+    fetch(url, {
+      credentials: "include",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(fingerprint ? { "X-Device-Fingerprint": fingerprint } : {}),
+      },
+    });
+
+  let res = await request(getCurrentAccessToken());
+  if (res.status === 401) {
+    const token = await refreshOnce();
+    if (token) res = await request(token);
+  }
+  if (!res.ok) throw new ApiError(res.status, `Export failed (${res.status}).`);
+
+  const objectUrl = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = `registrations-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+}
+
+/**
+ * `POST /api/admin/registrations/{id}/admit-card/generate` — re-render a
+ * scholarship admit card (e.g. after the date/time is announced). No
+ * notification is sent. 409 for events whose cards are uploaded manually.
+ */
+export function regenerateAdmitCard(id: string) {
+  return apiFetch<{ id: string; admit_card_url: string }>(
+    `/api/admin/registrations/${encodeURIComponent(id)}/admit-card/generate`,
+    { method: "POST" },
+  );
+}
+
+/** `POST /api/admin/events/{eventID}/admit-cards/generate` — re-render every
+ * approved card of an event in the background. */
+export function regenerateEventAdmitCards(eventId: string) {
+  return apiFetch<{ queued: number }>(
+    `/api/admin/events/${encodeURIComponent(eventId)}/admit-cards/generate`,
+    { method: "POST" },
   );
 }
 
