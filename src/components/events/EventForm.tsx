@@ -37,6 +37,10 @@ export function EventForm({ event, onSuccess }: EventFormProps) {
     event?.registration_fee ? String(event.registration_fee) : "",
   );
 
+  const [dateTBD, setDateTBD] = useState(event?.date_tbd ?? false);
+  const [eventDateText, setEventDateText] = useState(event?.event_date_text ?? "");
+  const [examTimeText, setExamTimeText] = useState(event?.exam_time_text ?? "");
+  const [venue, setVenue] = useState(event?.venue ?? "");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -85,6 +89,10 @@ export function EventForm({ event, onSuccess }: EventFormProps) {
         bkash_number: bkashNumber.trim(),
         nagad_number: nagadNumber.trim(),
         registration_fee: registrationFee.trim() === "" ? 0 : Number(registrationFee),
+        date_tbd: dateTBD,
+        event_date_text: eventDateText.trim(),
+        exam_time_text: examTimeText.trim(),
+        venue: venue.trim(),
       };
 
       const result =
@@ -149,6 +157,42 @@ export function EventForm({ event, onSuccess }: EventFormProps) {
           description="Only one event should be active at a time — the client site renders the active one."
         />
       </div>
+
+      <fieldset className="flex flex-col gap-4 rounded-lg border border-slate-200 px-4 py-4">
+        <legend className="px-1 text-sm font-medium text-ink-900">Exam schedule (shown to students and on admit cards)</legend>
+        <Toggle
+          checked={dateTBD}
+          onChange={setDateTBD}
+          label="Exam date not fixed yet"
+          description="Hides the countdown and shows the text below (or “to be announced”) instead of the date above."
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input
+            id="event_date_text"
+            label="Date text (optional)"
+            value={eventDateText}
+            onChange={(e) => setEventDateText(e.target.value)}
+            placeholder="e.g. 3rd day of Eid"
+            maxLength={200}
+          />
+          <Input
+            id="exam_time_text"
+            label="Exam time (optional)"
+            value={examTimeText}
+            onChange={(e) => setExamTimeText(e.target.value)}
+            placeholder="e.g. 9:30 AM"
+            maxLength={200}
+          />
+        </div>
+        <Input
+          id="venue"
+          label="Exam centre / venue (optional)"
+          value={venue}
+          onChange={(e) => setVenue(e.target.value)}
+          maxLength={200}
+          hint="After changing the date, time or venue of a scholarship exam, use “Regenerate all cards” on its participant list."
+        />
+      </fieldset>
 
       <fieldset className="flex flex-col gap-4 rounded-lg border border-slate-200 px-4 py-4">
         <legend className="px-1 text-sm font-medium text-ink-900">Registration payment</legend>
