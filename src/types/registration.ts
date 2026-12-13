@@ -40,6 +40,8 @@ export interface PendingRegistration {
   signature_url?: string;
   /** Birth registration certificate (PDF or image), scholarship rows only. */
   birth_certificate_url?: string;
+  /** Examinee's photo (printed on the admit card), scholarship rows only. */
+  photo_url?: string;
   offline_note?: string;
 }
 

@@ -512,6 +512,15 @@ function ExamRegistrationsContent() {
                               Document
                             </button>
                           )}
+                          {reg.photo_url && (
+                            <button
+                              type="button"
+                              className="font-medium text-brand-600 hover:underline"
+                              onClick={() => setViewing({ doc: reg.photo_url!, name: `${registrationStudentName(reg)} (photo)` })}
+                            >
+                              Photo
+                            </button>
+                          )}
                           {reg.signature_url && (
                             <button
                               type="button"
