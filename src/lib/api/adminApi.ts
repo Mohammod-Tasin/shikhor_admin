@@ -16,6 +16,22 @@ import type { PendingUser, VerificationDecision } from "@/types/verification";
  * The backend may return a bare array or wrap it in `{ users }` / `{ data }`;
  * all three are normalised to a plain `PendingUser[]`.
  */
+/**
+ * `GET /api/admin/users?status=` — newest first, at most 200 rows. An empty
+ * status lists every account (unverified ones included).
+ */
+export async function getUsers(status: UserListStatus): Promise<PendingUser[]> {
+  const q = status === "all" ? "" : `?status=${status}`;
+  const res = await apiFetch<
+    PendingUser[] | { users?: PendingUser[]; data?: PendingUser[] } | null
+  >(`/api/admin/users${q}`);
+
+  if (Array.isArray(res)) return res;
+  return res?.users ?? res?.data ?? [];
+}
+
+export type UserListStatus = "pending" | "verified" | "rejected" | "all";
+
 export async function getPendingUsers(): Promise<PendingUser[]> {
   const res = await apiFetch<
     PendingUser[] | { users?: PendingUser[]; data?: PendingUser[] } | null
