@@ -364,7 +364,7 @@ function ExamRegistrationsContent() {
         <p className="mt-1 text-sm text-ink-500">
           {eventId
             ? "Review this event's registrations and their payment status."
-            : "Check each transaction ID against your bKash/Nagad statement, then approve or reject the registration."}
+            : "Check each transaction ID against your bKash/Nagad/Rocket statement, then approve or reject the registration."}
         </p>
       </header>
 

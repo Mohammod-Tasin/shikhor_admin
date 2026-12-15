@@ -13,8 +13,11 @@ export interface EventRequest {
   /** Manual bKash/Nagad payment details for exam registration. The backend
    * replaces all event fields on update, so these must be sent on every
    * edit or they reset to blank/zero. */
+  /** Each wallet field may list several numbers, comma separated, in the
+   * order students should use them. */
   bkash_number: string;
   nagad_number: string;
+  rocket_number?: string;
   /** Whole Bangladeshi Taka; 0 means "no fee shown yet". */
   registration_fee: number;
   /** Optional schedule details. Omit to keep what is stored. When
@@ -36,6 +39,7 @@ export interface EventResponse {
   is_active: boolean;
   bkash_number: string;
   nagad_number: string;
+  rocket_number?: string;
   registration_fee: number;
   /** "scholarship" for third-party exams such as EGA (roll at submit, auto admit cards). */
   registration_kind?: "standard" | "scholarship";

@@ -33,6 +33,7 @@ export function EventForm({ event, onSuccess }: EventFormProps) {
   const [isActive, setIsActive] = useState(event?.is_active ?? false);
   const [bkashNumber, setBkashNumber] = useState(event?.bkash_number ?? "");
   const [nagadNumber, setNagadNumber] = useState(event?.nagad_number ?? "");
+  const [rocketNumber, setRocketNumber] = useState(event?.rocket_number ?? "");
   const [registrationFee, setRegistrationFee] = useState(
     event?.registration_fee ? String(event.registration_fee) : "",
   );
@@ -88,6 +89,7 @@ export function EventForm({ event, onSuccess }: EventFormProps) {
         is_active: isActive,
         bkash_number: bkashNumber.trim(),
         nagad_number: nagadNumber.trim(),
+        rocket_number: rocketNumber.trim(),
         registration_fee: registrationFee.trim() === "" ? 0 : Number(registrationFee),
         date_tbd: dateTBD,
         event_date_text: eventDateText.trim(),
@@ -198,24 +200,32 @@ export function EventForm({ event, onSuccess }: EventFormProps) {
         <legend className="px-1 text-sm font-medium text-ink-900">Registration payment</legend>
         <p className="text-xs text-ink-500">
           Shown to students on the payment page. Students send the fee to one of these
-          numbers, then submit their bKash/Nagad transaction ID for manual review.
+          numbers, then submit their transaction ID for manual review. Several numbers per
+          wallet are allowed: separate them with commas, in the order students should use
+          them (the next one is for when the first hits its Send Money limit). Leave Rocket
+          empty to not offer it.
         </p>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Input
             id="bkash_number"
             label="bKash number"
             value={bkashNumber}
             onChange={(e) => setBkashNumber(e.target.value)}
-            placeholder="01XXXXXXXXX"
-            inputMode="numeric"
+            placeholder="01XXXXXXXXX, 01XXXXXXXXX"
           />
           <Input
             id="nagad_number"
             label="Nagad number"
             value={nagadNumber}
             onChange={(e) => setNagadNumber(e.target.value)}
-            placeholder="01XXXXXXXXX"
-            inputMode="numeric"
+            placeholder="01XXXXXXXXX, 01XXXXXXXXX"
+          />
+          <Input
+            id="rocket_number"
+            label="Rocket number"
+            value={rocketNumber}
+            onChange={(e) => setRocketNumber(e.target.value)}
+            placeholder="01XXXXXXXXX (optional)"
           />
         </div>
         <Input

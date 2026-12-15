@@ -164,6 +164,7 @@ export default function EventsManagementPage() {
                   <Field label="Venue" value={event.venue || "—"} />
                   <Field label="bKash number" value={event.bkash_number || "—"} />
                   <Field label="Nagad number" value={event.nagad_number || "—"} />
+                  <Field label="Rocket number" value={event.rocket_number || "—"} />
                   <Field
                     label="Registration fee"
                     value={event.registration_fee ? `৳ ${event.registration_fee}` : "—"}
