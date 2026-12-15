@@ -113,7 +113,7 @@ function RoundsContent() {
   if (!eventId) {
     return (
       <div>
-        <header className="mb-8">
+        <header className="mb-6 sm:mb-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Rounds Management
           </p>
@@ -212,7 +212,7 @@ function RoundsContent() {
 
   return (
     <div>
-      <header className="mb-8 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Rounds Management
@@ -280,7 +280,7 @@ function RoundsContent() {
             </CardContent>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="rtable w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-ink-500">
                     <th className="px-6 py-3 font-medium">Level</th>
@@ -298,14 +298,14 @@ function RoundsContent() {
                     const working = state.kind === "working";
                     return (
                       <tr key={row.id} className="border-b border-slate-100 align-top last:border-0">
-                        <td className="px-6 py-4">
+                        <td data-label="Level" className="px-6 py-4">
                           <LevelBadge level={row.level} />
                         </td>
-                        <td className="px-6 py-4 text-ink-700">{row.round_order}</td>
-                        <td className="px-6 py-4 font-medium text-ink-900">{row.round_name}</td>
-                        <td className="px-6 py-4 text-ink-700">{formatDate(row.start_at)}</td>
-                        <td className="px-6 py-4 text-ink-700">{row.duration_minutes} min</td>
-                        <td className="px-6 py-4">
+                        <td data-label="Order" className="px-6 py-4 text-ink-700">{row.round_order}</td>
+                        <td data-label="Round name" className="px-6 py-4 font-medium text-ink-900">{row.round_name}</td>
+                        <td data-label="Start" className="px-6 py-4 text-ink-700">{formatDate(row.start_at)}</td>
+                        <td data-label="Duration" className="px-6 py-4 text-ink-700">{row.duration_minutes} min</td>
+                        <td data-label="Status" className="px-6 py-4">
                           <StatusBadge status={row.status} />
                         </td>
                         <td className="px-6 py-4">

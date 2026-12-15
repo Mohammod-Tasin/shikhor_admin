@@ -93,7 +93,7 @@ function PrizesContent() {
   if (!eventId) {
     return (
       <div>
-        <header className="mb-8">
+        <header className="mb-6 sm:mb-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Prizes Management
           </p>
@@ -157,7 +157,7 @@ function PrizesContent() {
 
   return (
     <div>
-      <header className="mb-8 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Prizes Management
@@ -225,7 +225,7 @@ function PrizesContent() {
             </CardContent>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="rtable w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-ink-500">
                     <th className="px-6 py-3 font-medium">Level</th>
@@ -240,20 +240,20 @@ function PrizesContent() {
                     const deleting = state.kind === "deleting";
                     return (
                       <tr key={row.id} className="border-b border-slate-100 align-top last:border-0">
-                        <td className="px-6 py-4">
+                        <td data-label="Level" className="px-6 py-4">
                           <LevelBadge level={row.level} />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap font-medium text-ink-900">
+                        <td data-label="Rank" className="px-6 py-4 whitespace-nowrap font-medium text-ink-900">
                           {rankLabel(row)}
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Prize" className="px-6 py-4">
                           <p className="font-medium text-ink-900">{row.prize_name}</p>
                           {row.prize_description && (
                             <p className="mt-0.5 line-clamp-2 text-xs text-ink-500">{row.prize_description}</p>
                           )}
                         </td>
                         <td className="px-6 py-4">
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
                             <Button
                               variant="outline"
                               size="sm"

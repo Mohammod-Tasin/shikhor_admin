@@ -126,7 +126,7 @@ function RoundDecisionsContent() {
   if (!roundId || !eventId) {
     return (
       <div>
-        <header className="mb-8">
+        <header className="mb-6 sm:mb-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Rounds Management
           </p>
@@ -248,7 +248,7 @@ function RoundDecisionsContent() {
 
   return (
     <div>
-      <header className="mb-8 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Rounds Management
@@ -324,7 +324,7 @@ function RoundDecisionsContent() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="rtable w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-ink-500">
                     <th className="px-6 py-3 font-medium">
@@ -353,11 +353,11 @@ function RoundDecisionsContent() {
                             aria-label={`Select ${candidateName(c)}`}
                           />
                         </td>
-                        <td className="px-6 py-4 font-medium text-ink-900">{candidateName(c)}</td>
-                        <td className="px-6 py-4 text-ink-700">{c.email}</td>
-                        <td className="px-6 py-4">
+                        <td data-label="Name" className="px-6 py-4 font-medium text-ink-900">{candidateName(c)}</td>
+                        <td data-label="Email" className="px-6 py-4 text-ink-700">{c.email}</td>
+                        <td data-label="Decision" className="px-6 py-4">
                           <div className="flex flex-col items-end gap-2">
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex flex-wrap items-center justify-end gap-2">
                               {availableStatuses.map((status) => (
                                 <Button
                                   key={status}
@@ -398,7 +398,7 @@ function RoundDecisionsContent() {
                 </tbody>
               </table>
             </div>
-            <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">
+            <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-4 py-4 sm:px-6">
               <Button loading={submitting} onClick={handleSubmit}>
                 Save decisions
               </Button>

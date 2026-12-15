@@ -94,21 +94,43 @@ const NAV_LINKS: Array<{ href: string; label: string; icon: ReactNode }> = [
   },
 ];
 
-export function Sidebar() {
+// Overview is the dashboard root, so a plain prefix match would light it up on
+// every page. Rounds and prizes are reached from an event, so they keep
+// Events Management highlighted.
+function isActive(pathname: string, href: string): boolean {
+  if (href === "/dashboard") return pathname === "/dashboard";
+  if (href === "/dashboard/events") {
+    return ["/dashboard/events", "/dashboard/rounds", "/dashboard/prizes"].some(
+      (p) => pathname === p || pathname.startsWith(`${p}/`),
+    );
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function Sidebar({ open = false, onNavigate }: { open?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
 
   async function handleLogout() {
+    onNavigate?.();
     await logout();
     router.replace("/login");
   }
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+    <aside
+      id="admin-sidebar"
+      className={cn(
+        // Phones: an off-canvas drawer opened from the top bar. Desktop: the usual fixed column.
+        "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 ease-out",
+        "lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-64 lg:max-w-none lg:translate-x-0 lg:shadow-none",
+        open ? "translate-x-0" : "-translate-x-full",
+      )}
+    >
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-5 py-4">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
-          O
+          শ
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink-900">Shikhor</p>
@@ -116,15 +138,17 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 p-3">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
         {NAV_LINKS.map((link) => {
-          const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+          const active = isActive(pathname, link.href);
           return (
             <Link
               key={link.href}
               href={link.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
                 active ? "bg-brand-50 text-brand-700" : "text-ink-700 hover:bg-slate-100",
               )}
             >
