@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   bulkApproveRegistrations,
   downloadRegistrationsCsv,
+  downloadRegistrationsSheet,
   getRegistrations,
   regenerateAdmitCard,
   regenerateEventAdmitCards,
@@ -77,6 +78,7 @@ function ExamRegistrationsContent() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkWorking, setBulkWorking] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [sheetLoading, setSheetLoading] = useState(false);
   const [viewing, setViewing] = useState<{ doc: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState<PendingRegistration | null>(null);
 
@@ -327,6 +329,18 @@ function ExamRegistrationsContent() {
     }
   }
 
+  async function downloadSheet() {
+    setActionError(null);
+    setSheetLoading(true);
+    try {
+      await downloadRegistrationsSheet(filterArgs);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Could not create the PDF. Please try again.");
+    } finally {
+      setSheetLoading(false);
+    }
+  }
+
   const title = eventId
     ? "Event participants"
     : status === "pending"
@@ -407,6 +421,15 @@ function ExamRegistrationsContent() {
             <option value="male">Male</option>
             <option value="female">Female</option>
           </select>
+          <Button
+            variant="outline"
+            size="sm"
+            loading={sheetLoading}
+            onClick={downloadSheet}
+            title="Printable hall attendance sheet (roll, name, gender, school, signature) for the current tab and filters"
+          >
+            Download PDF
+          </Button>
           <Button variant="outline" size="sm" loading={exporting} onClick={exportCsv}>
             Export CSV
           </Button>
