@@ -19,7 +19,7 @@ export interface PendingUser {
   institution_name?: string;
   level?: string;
   /** Auth-gated URL (absolute or API-relative) of the uploaded document. */
-  verification_doc: string;
+  verification_doc?: string;
   verification_status?: string;
   created_at?: string;
 }
