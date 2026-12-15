@@ -15,7 +15,7 @@ export interface PendingRegistration {
   event_title: string;
   /** "offline" = cash paid to the organiser (scholarship events); no
    * sender number / TrxID — confirm it by roll number. */
-  payment_method: "bkash" | "nagad" | "offline";
+  payment_method: "bkash" | "nagad" | "rocket" | "offline";
   /** The number the student paid from ("" for offline). */
   sender_number: string;
   transaction_id: string;
