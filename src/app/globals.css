@@ -36,3 +36,60 @@ body {
   color: var(--color-ink-900);
   -webkit-font-smoothing: antialiased;
 }
+
+/* Phones: every admin table collapses into one stacked card per row. Each
+   cell carries data-label, shown above its value because the header row is
+   hidden at this width. */
+@media (max-width: 767px) {
+  .rtable thead {
+    display: none;
+  }
+  .rtable,
+  .rtable tbody,
+  .rtable tr,
+  .rtable td {
+    display: block;
+    width: 100%;
+  }
+  .rtable tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .rtable tr:last-child {
+    border-bottom: 0;
+  }
+  .rtable td {
+    padding: 5px 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+  }
+  .rtable td:empty {
+    display: none;
+  }
+  .rtable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-500);
+  }
+  .rtable td .justify-end {
+    justify-content: flex-start;
+  }
+}
+
+/* Larger tap targets for form controls on touch screens, and no iOS zoom on focus. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+  }
+}

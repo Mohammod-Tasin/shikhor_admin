@@ -73,17 +73,17 @@ export function DocumentViewerModal({ doc, userName, onClose }: DocumentViewerMo
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/50 p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Verification document for ${userName}`}
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+        className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl sm:max-h-[90vh] flex-col overflow-hidden rounded-xl bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-ink-900">Verification document</h2>
             <p className="truncate text-xs text-ink-500">{userName}</p>
@@ -105,7 +105,7 @@ export function DocumentViewerModal({ doc, userName, onClose }: DocumentViewerMo
           </div>
         </div>
 
-        <div className="min-h-[60vh] flex-1 overflow-auto bg-slate-50">
+        <div className="min-h-[40vh] flex-1 overflow-auto bg-slate-50 sm:min-h-[60vh]">
           {error ? (
             <div className="flex h-full min-h-[60vh] items-center justify-center p-6">
               <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
@@ -127,13 +127,13 @@ export function DocumentViewerModal({ doc, userName, onClose }: DocumentViewerMo
             <iframe
               src={objectUrl}
               title={`Verification document for ${userName}`}
-              className="h-[70vh] w-full border-0 bg-white"
+              className="h-[65dvh] w-full border-0 bg-white sm:h-[70vh]"
             />
           )}
         </div>
 
         {objectUrl && kind === "unknown" && (
-          <p className="border-t border-slate-200 px-6 py-3 text-xs text-ink-500">
+          <p className="border-t border-slate-200 px-4 py-3 text-xs sm:px-6 text-ink-500">
             Unrecognised file type — if it doesn&apos;t render above, use “Open in new tab”.
           </p>
         )}

@@ -81,8 +81,8 @@ export function DeleteRegistrationModal({ registration: reg, onClose, onDeleted 
       aria-label={`Delete registration of ${name}`}
       onClick={() => !deleting && onClose()}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-red-100 bg-red-50 px-6 py-4 rounded-t-2xl">
+      <div className="max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-red-100 bg-red-50 px-4 py-4 sm:px-6 rounded-t-2xl">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-red-600">Delete registration · step {step} of 3</p>
             <h2 className="mt-0.5 text-lg font-semibold text-ink-900">{name}</h2>
@@ -98,8 +98,8 @@ export function DeleteRegistrationModal({ registration: reg, onClose, onDeleted 
           </button>
         </div>
 
-        <div className="space-y-4 px-6 py-5 text-sm text-ink-700">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-slate-50 p-4">
+        <div className="space-y-4 px-4 py-4 text-sm sm:px-6 sm:py-5 text-ink-700">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-2 rounded-xl sm:grid-cols-2 bg-slate-50 p-4">
             <Field label="Roll" value={reg.roll_number || "—"} mono />
             <Field label="Status" value={reg.status} />
             <Field label="Event" value={reg.event_title || "—"} />
@@ -154,7 +154,7 @@ export function DeleteRegistrationModal({ registration: reg, onClose, onDeleted 
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700">{error}</p>}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-4 py-4 sm:px-6">
           <Button variant="ghost" size="sm" onClick={onClose} disabled={deleting}>
             Cancel
           </Button>

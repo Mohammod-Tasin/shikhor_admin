@@ -62,7 +62,7 @@ export default function EventsManagementPage() {
 
   return (
     <div>
-      <header className="mb-8 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Events Management

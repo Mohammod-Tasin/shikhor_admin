@@ -89,7 +89,7 @@ export default function NoticesPage() {
 
   return (
     <div>
-      <header className="mb-8 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
             Notice Board
@@ -139,7 +139,7 @@ export default function NoticesPage() {
             </CardContent>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="rtable w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-ink-500">
                     <th className="px-6 py-3 font-medium">Order</th>
@@ -157,12 +157,12 @@ export default function NoticesPage() {
                         key={row.id}
                         className="border-b border-slate-100 align-top last:border-0"
                       >
-                        <td className="px-6 py-4 text-ink-700">{row.display_order}</td>
-                        <td className="px-6 py-4">
+                        <td data-label="Order" className="px-6 py-4 text-ink-700">{row.display_order}</td>
+                        <td data-label="Notice" className="px-6 py-4">
                           <p className="line-clamp-2 font-medium text-ink-900">{row.text_en}</p>
                           <p className="mt-0.5 line-clamp-2 text-xs text-ink-500">{row.text_bn}</p>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Status" className="px-6 py-4">
                           <span
                             className={
                               row.is_active
@@ -174,7 +174,7 @@ export default function NoticesPage() {
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
                             <Button
                               variant="outline"
                               size="sm"

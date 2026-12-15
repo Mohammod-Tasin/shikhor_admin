@@ -68,7 +68,7 @@ export default function UserVerificationPage() {
 
   return (
     <div>
-      <header className="mb-8">
+      <header className="mb-6 sm:mb-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
           User Verification
         </p>
@@ -112,7 +112,7 @@ export default function UserVerificationPage() {
           </CardContent>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="rtable w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-ink-500">
                   <th className="px-6 py-3 font-medium">Name</th>
@@ -130,14 +130,14 @@ export default function UserVerificationPage() {
                       key={user.user_id}
                       className="border-b border-slate-100 align-top last:border-0"
                     >
-                      <td className="px-6 py-4">
+                      <td data-label="Name" className="px-6 py-4">
                         <p className="font-medium text-ink-900">{pendingUserName(user)}</p>
                         {user.email && <p className="text-xs text-ink-500">{user.email}</p>}
                       </td>
-                      <td className="px-6 py-4 text-ink-700">{user.institution_name || "—"}</td>
-                      <td className="px-6 py-4 text-ink-700">{user.level || "—"}</td>
+                      <td data-label="Institution" className="px-6 py-4 text-ink-700">{user.institution_name || "—"}</td>
+                      <td data-label="Level" className="px-6 py-4 text-ink-700">{user.level || "—"}</td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           <Button
                             variant="outline"
                             size="sm"

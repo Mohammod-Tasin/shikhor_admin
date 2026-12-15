@@ -354,7 +354,7 @@ function ExamRegistrationsContent() {
 
   return (
     <div>
-      <header className="mb-8">
+      <header className="mb-6 sm:mb-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
           {eventId ? "Event Participants" : "Exam Registrations"}
         </p>
@@ -402,14 +402,14 @@ function ExamRegistrationsContent() {
             ))}
           </div>
         </CardHeader>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-6 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3 sm:px-6">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search roll, name, school, mobile, TrxID"
             aria-label="Search registrations"
-            className="min-w-56 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200"
+            className="w-full min-w-0 flex-1 rounded-lg sm:w-auto sm:min-w-56 border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200"
           />
           <select
             value={gender}
@@ -438,6 +438,17 @@ function ExamRegistrationsContent() {
               Regenerate all cards
             </Button>
           )}
+          {pendingIds.length > 0 && (
+            // The table's select-all checkbox lives in the header row, which is hidden on phones.
+            <Button
+              className="md:hidden"
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelected(allPendingSelected ? new Set() : new Set(pendingIds))}
+            >
+              {allPendingSelected ? "Clear selection" : `Select all pending (${pendingIds.length})`}
+            </Button>
+          )}
           {selected.size > 0 && (
             <Button size="sm" loading={bulkWorking} onClick={approveSelected}>
               Approve selected ({selected.size})
@@ -458,7 +469,7 @@ function ExamRegistrationsContent() {
           </CardContent>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="rtable w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-ink-500">
                   <th className="py-3 pl-6 font-medium">
@@ -497,11 +508,11 @@ function ExamRegistrationsContent() {
                           />
                         )}
                       </td>
-                      <td className="px-6 py-4 font-mono text-sm font-semibold text-ink-900">
+                      <td data-label="Roll" className="px-6 py-4 font-mono text-sm font-semibold text-ink-900">
                         {reg.roll_number ?? "—"}
                         {reg.gender && <p className="font-sans text-xs font-normal capitalize text-ink-500">{reg.gender}</p>}
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="Student" className="px-6 py-4">
                         <p className="font-medium text-ink-900">{registrationStudentName(reg)}</p>
                         {reg.school_name && <p className="text-xs text-ink-700">{reg.school_name}</p>}
                         {reg.guardian_name && (
@@ -512,11 +523,11 @@ function ExamRegistrationsContent() {
                         )}
                         <p className="text-xs text-ink-500">{reg.student_email}</p>
                       </td>
-                      <td className="px-6 py-4 text-ink-700">{reg.event_title}</td>
-                      <td className="px-6 py-4">
+                      <td data-label="Event" className="px-6 py-4 text-ink-700">{reg.event_title}</td>
+                      <td data-label="Status" className="px-6 py-4">
                         <span className="font-medium capitalize text-ink-700">{reg.status}</span>
                       </td>
-                      <td className="px-6 py-4 text-ink-700">
+                      <td data-label="Payment" className="px-6 py-4 text-ink-700">
                         <span className="font-medium capitalize">{reg.payment_method}</span>
                         {reg.payment_method === "offline" ? (
                           reg.offline_note && <p className="text-xs text-ink-500">{reg.offline_note}</p>
@@ -524,8 +535,8 @@ function ExamRegistrationsContent() {
                           <p className="text-xs text-ink-500">from {reg.sender_number}</p>
                         )}
                       </td>
-                      <td className="px-6 py-4 font-mono text-xs text-ink-900">{reg.transaction_id || "—"}</td>
-                      <td className="px-6 py-4 text-xs">
+                      <td data-label="Transaction ID" className="px-6 py-4 font-mono text-xs text-ink-900">{reg.transaction_id || "—"}</td>
+                      <td data-label="KYC / Documents" className="px-6 py-4 text-xs">
                         <p className="capitalize text-ink-700">{reg.verification_status ?? "—"}</p>
                         <div className="mt-1 flex flex-wrap gap-2">
                           {reg.verification_doc && (
@@ -571,9 +582,9 @@ function ExamRegistrationsContent() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-xs text-ink-500">{formatSubmitted(reg.created_at)}</td>
+                      <td data-label="Submitted" className="px-6 py-4 text-xs text-ink-500">{formatSubmitted(reg.created_at)}</td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           {reg.status === "pending" ? (
                             <>
                               <Button
